@@ -1,0 +1,49 @@
+name: Dev Container quality
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validate configuration
+        run: |
+          jq -e . devcontainer.json > /dev/null
+          docker compose --env-file .env.example config --quiet
+
+      - name: Build workspace and start the stack
+        run: docker compose --env-file .env.example up --build --wait --wait-timeout 120
+
+      - name: Verify workspace tools and PostgreSQL extensions
+        run: |
+          docker compose --env-file .env.example exec -T workspace sh -eu <<'SH'
+          go version
+          golangci-lint version
+          extension_count=$(PGPASSWORD="$DB_PASSWORD" psql \
+            --no-password --no-psqlrc --tuples-only --no-align --set ON_ERROR_STOP=1 \
+            --host "$DB_HOST" --port "$DB_PORT" --username "$DB_USER" --dbname "$DB_NAME" \
+            --command "SELECT count(*) FROM pg_extension WHERE extname IN ('vector', 'pg_trgm')")
+          if [ "$extension_count" != 2 ]; then
+            echo 'Expected both vector and pg_trgm in PostgreSQL' >&2
+            exit 1
+          fi
+          SH
+
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose --env-file .env.example logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --env-file .env.example down

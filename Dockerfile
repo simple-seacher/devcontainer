@@ -1,5 +1,5 @@
 # Only a development image. It is NOT an application runtime image.
-ARG DEVCONTAINER_GO_IMAGE=mcr.microsoft.com/devcontainers/go:1.26-bookworm
+ARG DEVCONTAINER_GO_IMAGE=mcr.microsoft.com/devcontainers/go:1.27-bookworm
 FROM ${DEVCONTAINER_GO_IMAGE}
 
 USER root

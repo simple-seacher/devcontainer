@@ -6,7 +6,7 @@
 
 Из загруженного примера `default-project-devcontainer` сохраняем ключевой паттерн: отдельный репозиторий с `devcontainer.json`, Compose и Dockerfile и монтирование исходников из родительского каталога. PHP, Traefik, Mailhog, Adminer и прочие зависимости CS-Cart не переносим.
 
-Сейчас включены только Go workspace, PostgreSQL 17 + pgvector 0.8.7, `pg_trgm`, локальный том БД и линтер. Нет Go-кода приложения, API, Kafka, объектного хранилища, inference или production Dockerfile.
+Сейчас включены только Go workspace, PostgreSQL 19 + pgvector 0.8.7, `pg_trgm`, локальный том БД и линтер. Нет Go-кода приложения, API, Kafka, объектного хранилища, inference или production Dockerfile.
 
 ## Запуск
 
@@ -29,7 +29,7 @@ golangci-lint version
 psql -h postgres -U search -d search -c 'SELECT extname, extversion FROM pg_extension;'
 ```
 
-Базовый Go-образ привязан к ветке 1.26; при создании `go.mod` нужно выбрать и синхронизировать версию Go в окружении. `golangci-lint` зафиксирован как v2.15.0 (совпадает с GitHub Actions приложения).
+Базовый Go-образ привязан к ветке 1.27; при создании `go.mod` нужно выбрать и синхронизировать версию Go в окружении. `golangci-lint` зафиксирован как v2.15.0 (совпадает с GitHub Actions приложения).
 
 ## CI
 

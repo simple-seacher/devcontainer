@@ -1,43 +1,47 @@
 # Search Service Dev Container
 
-Самостоятельный инфраструктурный репозиторий. Подключается в `search-service/.devcontainer` через Git submodule; конкретный коммит окружения зафиксирован основным репозиторием.
+This repository provides the Go development workspace and PostgreSQL with `vector` and `pg_trgm`. The [application repository](https://github.com/simple-seacher/service) pins a revision of this environment as its `.devcontainer` Git submodule.
 
-## Основа подхода
+## Quick start
 
-Из загруженного примера `default-project-devcontainer` сохраняем ключевой паттерн: отдельный репозиторий с `devcontainer.json`, Compose и Dockerfile и монтирование исходников из родительского каталога. PHP, Traefik, Mailhog, Adminer и прочие зависимости CS-Cart не переносим.
-
-Сейчас включены только Go workspace, PostgreSQL 19 + pgvector 0.8.7, `pg_trgm`, локальный том БД и линтер. Нет Go-кода приложения, API, Kafka, объектного хранилища, inference или production Dockerfile.
-
-## Запуск
-
-Из корня `search-service` после подключения submodule:
+You need Docker with Compose and VS Code with the Dev Containers extension. Run these commands from the root of an application checkout with `.devcontainer` initialized.
 
 ```bash
-cp .devcontainer/.env.example .devcontainer/.env
-cd .devcontainer
-docker compose -f compose.yaml config --quiet
-cd ..
+test -f .devcontainer/.env || cp .devcontainer/.env.example .devcontainer/.env
+docker compose --env-file .devcontainer/.env -f .devcontainer/compose.yaml config --quiet
 ```
 
-Открыть корень `search-service` в VS Code и выбрать **Dev Containers: Reopen in Container**.
-
-Проверки внутри контейнера:
+Open the application root in VS Code and select **Dev Containers: Reopen in Container**. Once it opens, run these checks inside the workspace terminal.
 
 ```bash
 go version
 golangci-lint version
-psql -h postgres -U search -d search -c 'SELECT extname, extversion FROM pg_extension;'
+PGPASSWORD="$DB_PASSWORD" psql --no-password \
+  --host "$DB_HOST" --port "$DB_PORT" --username "$DB_USER" --dbname "$DB_NAME" \
+  --command "SELECT extname FROM pg_extension WHERE extname IN ('vector', 'pg_trgm') ORDER BY extname;"
 ```
 
-Базовый Go-образ привязан к ветке 1.27; при создании `go.mod` нужно выбрать и синхронизировать версию Go в окружении. `golangci-lint` зафиксирован как v2.15.0 (совпадает с GitHub Actions приложения).
+The query should list `pg_trgm` and `vector`.
+
+## How it works
+
+Compose mounts the application checkout into the workspace. The workspace reaches PostgreSQL through the Compose network. PostgreSQL keeps its data in a named volume, and its published host port binds to `127.0.0.1`.
+
+```mermaid
+flowchart LR
+    VSCode[VS Code] --> Workspace[Go workspace]
+    Checkout[Application checkout] -->|Bind mount| Workspace
+    Workspace -->|Compose network| PostgreSQL[(PostgreSQL)]
+    PostgreSQL --> Volume[(Local data volume)]
+```
+
+Use [`.env.example`](.env.example) as the template for your local `.env`. The [Dockerfile](Dockerfile) and [Compose configuration](compose.yaml) define tool versions and service defaults.
 
 ## CI
 
-Инфраструктурный workflow проверяет JSON/Compose, собирает dev-образ и выполняет smoke-test расширений PostgreSQL. Код Go-приложения здесь не создаётся и не тестируется.
+The `quality` job validates the configuration, builds the workspace image, and checks both PostgreSQL extensions in the running stack.
 
-## Безопасность
+## Documentation
 
-- `.env` не коммитится; пароль из `.env.example` — только для изолированной локальной разработки.
-- Порт PostgreSQL на хосте доступен лишь через `127.0.0.1`.
-- Обычные stop/down сохраняют данные volume; не выполняй `down -v` без явного разрешения.
-- Для использования изменения из этого репозитория нужно отдельно обновить указатель submodule в приложении.
+- [Search Service documentation](https://github.com/simple-seacher/documentation)
+- [Application quick start](https://github.com/simple-seacher/service#quick-start)

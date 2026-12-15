@@ -5,6 +5,7 @@
   "runServices": ["workspace", "postgres"],
   "workspaceFolder": "/workspaces/search-service",
   "remoteUser": "vscode",
+  "updateRemoteUserUID": false,
   "overrideCommand": false,
   "shutdownAction": "stopCompose",
   "customizations": {

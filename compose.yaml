@@ -7,6 +7,8 @@ services:
       dockerfile: Dockerfile
       args:
         DEVCONTAINER_GO_IMAGE: ${DEVCONTAINER_GO_IMAGE:-mcr.microsoft.com/devcontainers/go:1.27-bookworm}
+        WORKSPACE_UID: "${WORKSPACE_UID:-1000}"
+        WORKSPACE_GID: "${WORKSPACE_GID:-1000}"
     init: true
     command: sleep infinity
     working_dir: /workspaces/search-service
@@ -14,12 +16,19 @@ services:
       - type: bind
         source: ..
         target: /workspaces/search-service
+    ports:
+      - "127.0.0.1:${APP_PORT:-8080}:8080"
     environment:
       DB_HOST: postgres
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-search}
       DB_USER: ${POSTGRES_USER:-search}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .devcontainer/.env}
+      APP_PORT: 8080
+      ENV: ${ENV:-local}
+      APP_REST_ENABLED: ${APP_REST_ENABLED:-false}
+      APP_QUEUE_ENABLED: ${APP_QUEUE_ENABLED:-false}
+      APP_DOCS_ENABLED: ${APP_DOCS_ENABLED:-false}
     depends_on:
       postgres:
         condition: service_healthy
